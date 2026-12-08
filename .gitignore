@@ -1,0 +1,6 @@
+.passphrase.local
+.aesgcm
+encrypt_gcm.swift
+raw_dashboard.html
+__pycache__/
+.DS_Store
