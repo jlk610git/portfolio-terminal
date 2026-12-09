@@ -102,8 +102,7 @@ def get_or_create_passphrase() -> str:
         pw = PASSPHRASE_FILE.read_text(encoding="utf-8").strip()
         if pw:
             return pw
-    words = ["Alpha", "Beacon", "Capital", "Delta", "Emerald", "Falcon", "Granite", "Harbor", "Summit", "Vertex"]
-    pw = f"{secrets.choice(words)}-{secrets.randbelow(9000)+1000}-{secrets.choice(words)}-{secrets.token_hex(2).upper()}"
+    pw = secrets.token_urlsafe(24)
     PASSPHRASE_FILE.write_text(pw + "\n", encoding="utf-8")
     os.chmod(PASSPHRASE_FILE, 0o600)
     return pw
