@@ -111,11 +111,26 @@ def get_or_create_passphrase() -> str:
 
 def encrypt_payload(plaintext: bytes, passphrase: str) -> tuple[str, str, str]:
     """Return (salt_b64, iv_b64, cipher_with_tag_b64) compatible with Web Crypto AES-GCM."""
-    aes_bin = ensure_aes_binary()
     salt = secrets.token_bytes(16)
     iv = secrets.token_bytes(12)
     key = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, PBKDF2_ITERS, dklen=32)
 
+    # Prefer pure-Python cryptography (used in GitHub Actions Linux); fallback to macOS Swift binary
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        aesgcm = AESGCM(key)
+        cipher_bytes = aesgcm.encrypt(iv, plaintext, None)
+        if aesgcm.decrypt(iv, cipher_bytes, None) != plaintext:
+            raise RuntimeError("AES-GCM round-trip verification failed")
+        return (
+            base64.b64encode(salt).decode("ascii"),
+            base64.b64encode(iv).decode("ascii"),
+            base64.b64encode(cipher_bytes).decode("ascii"),
+        )
+    except ImportError:
+        pass
+
+    aes_bin = ensure_aes_binary()
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         in_p = tmp_path / "plain.html"
